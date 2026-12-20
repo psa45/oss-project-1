@@ -7,7 +7,7 @@ import pygame
 from settings import (
     WEAPON_DROP_CHANCE, MAX_WEAPON_LEVEL,
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
-    ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
+    FIRE_INTERVAL_MS, ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
 from entities import Background, Player, Enemy, WeaponItem
@@ -61,6 +61,7 @@ class Game:
         self.enemies = pygame.sprite.Group()
         self.player = Player()
         self.all_sprites.add(self.player)
+        self.next_shot_ms = 0
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
@@ -79,12 +80,8 @@ class Game:
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-                # TODO(F2): 스페이스 키를 누르면 self.player.shoot() 으로 총알을 만들어
-                #           self.bullets 와 self.all_sprites 두 그룹에 넣을 것. (게임 오버 중에는 쏘지 않게)
                 elif event.key == pygame.K_SPACE and not self.game_over:
-                    bullet = self.player.shoot()
-                    self.bullets.add(bullet)
-                    self.all_sprites.add(bullet)
+                    self.try_shoot()
                 # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
@@ -100,6 +97,18 @@ class Game:
                 self.running = False
 
     # ---------------- 갱신 ----------------
+    def try_shoot(self):
+        if self.game_over:
+            return
+
+        now = pygame.time.get_ticks()
+        if now < self.next_shot_ms:
+            return
+        bullet = self.player.shoot()
+        self.bullets.add(bullet)
+        self.all_sprites.add(bullet)
+        self.next_shot_ms = now + FIRE_INTERVAL_MS
+
     def update(self):
         if self.game_over:
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
@@ -108,7 +117,10 @@ class Game:
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
 
-        self.player.update(pygame.key.get_pressed())
+        keys = pygame.key.get_pressed()
+        self.player.update(keys)
+        if keys[pygame.K_SPACE]:
+            self.try_shoot()
         self.bullets.update()
         self.enemies.update()
         self.items.update()
@@ -185,7 +197,7 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Hold to fire", "R : Restart", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
