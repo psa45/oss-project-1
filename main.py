@@ -1,14 +1,16 @@
 """종스크롤 슈팅 게임. 실행: python main.py"""
+import random
 import sys
 
 import pygame
 
 from settings import (
+    WEAPON_DROP_CHANCE, MAX_WEAPON_LEVEL,
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
-from entities import Background, Player, Enemy
+from entities import Background, Player, Enemy, WeaponItem
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
 
@@ -54,6 +56,7 @@ class Game:
     def reset(self):
         """새 판을 시작한다. 스프라이트·점수·생명을 처음 상태로 되돌린다."""
         self.all_sprites = pygame.sprite.Group()  # 화면에 그릴 모든 스프라이트
+        self.items = pygame.sprite.Group()
         self.bullets = pygame.sprite.Group()
         self.enemies = pygame.sprite.Group()
         self.player = Player()
@@ -108,6 +111,10 @@ class Game:
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
+        self.items.update()
+        collected = pygame.sprite.spritecollide(self.player, self.items, True)
+        if collected:
+            self.player.weapon_level = min(MAX_WEAPON_LEVEL, self.player.weapon_level + len(collected))
 
         # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더할 것.
         #           힌트: pygame.sprite.groupcollide
@@ -115,12 +122,18 @@ class Game:
 
         for hit_enemies in hits.values():
             self.score += len(hit_enemies) * SCORE_PER_ENEMY
+            for enemy in hit_enemies:
+                if random.random() < WEAPON_DROP_CHANCE:
+                    item = WeaponItem(enemy.rect.center)
+                    self.items.add(item)
+                    self.all_sprites.add(item)
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
         #           힌트: pygame.sprite.spritecollide
         hit_enemies = pygame.sprite.spritecollide(self.player, self.enemies, True)
 
         if hit_enemies:
+            self.player.weapon_level = max(1, self.player.weapon_level - 1)
             self.lives -= 1
 
         # 화면 아래로 지나간 적은 없앨 것.
@@ -158,6 +171,7 @@ class Game:
         if self.game_over:
             self.screen.blit(self.dark_shade, (0, 0))  # 게임 오버 글자가 잘 보이게
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
+        self.draw_text(f"LV {self.player.weapon_level}", self.font, YELLOW, center=(WIDTH // 2, 22))
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))

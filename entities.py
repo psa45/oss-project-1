@@ -9,6 +9,7 @@ from settings import (
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
     PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX,
+    WEAPON_ITEM_SPEED,
 )
 
 _image_cache = {}
@@ -56,6 +57,7 @@ class Player(pygame.sprite.Sprite):
 
     def __init__(self):
         super().__init__()
+        self.weapon_level = 1
         self.image = load_frame(*PLAYER_FRAME)
         self.rect = self.image.get_rect(midbottom=(WIDTH // 2, HEIGHT - 10))
 
@@ -80,7 +82,26 @@ class Player(pygame.sprite.Sprite):
         """플레이어 위쪽 가운데에서 출발하는 총알 하나를 만들어 돌려준다."""
         # TODO(F2): Bullet(x, y) 를 작성할 것.
         #           x 는 플레이어의 가로 가운데, y 는 플레이어의 위쪽 끝이므로 참고.
-        return Bullet(self.rect.centerx, self.rect.top)
+        spacing = self.rect.width // 3
+        left = self.rect.centerx - (self.weapon_level - 1) * spacing // 2
+        return [Bullet(left + i * spacing, self.rect.top) for i in range(self.weapon_level)]
+
+
+class WeaponItem(pygame.sprite.Sprite):
+    def __init__(self, center):
+        super().__init__()
+        self.image = pygame.Surface((26, 26), pygame.SRCALPHA)
+        pygame.draw.circle(self.image, (24, 36, 64), (13, 13), 13)
+        pygame.draw.circle(self.image, (75, 240, 255), (13, 13), 12, 2)
+        for y in (6, 13):
+            pygame.draw.lines(self.image, (255, 220, 0), False,
+                              [(7, y + 5), (13, y), (19, y + 5)], 3)
+        self.rect = self.image.get_rect(center=center)
+
+    def update(self):
+        self.rect.y += WEAPON_ITEM_SPEED
+        if self.rect.top >= HEIGHT:
+            self.kill()
 
 
 class Bullet(pygame.sprite.Sprite):
