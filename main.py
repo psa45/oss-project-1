@@ -95,7 +95,8 @@ class Game:
                 if event.key == pygame.K_p and not self.game_over:
                     self.paused = not self.paused
 
-                if event.key == pygame.K_r and self.game_over:
+                elif event.key in (pygame.K_r, pygame.K_t) and self.game_over:
+                    self.on_title = event.key == pygame.K_t
                     self.reset()
 
     def handle_title_event(self, event):
