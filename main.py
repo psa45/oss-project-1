@@ -65,6 +65,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.play_frames = 0
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -117,6 +118,7 @@ class Game:
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
 
+        self.play_frames += 1
         keys = pygame.key.get_pressed()
         self.player.update(keys)
         if keys[pygame.K_SPACE]:
@@ -188,6 +190,7 @@ class Game:
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))
+        self.draw_text(f"TIME: {self.play_frames // FPS}s", self.font, WHITE, topleft=(10, 50))
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()
