@@ -229,6 +229,12 @@ class Game:
         while self.running:
             self.clock.tick(FPS)
             self.step()
+
+        # 게임 종료 시 최고 점수 저장
+        if self.score > self.high_score:
+            self.high_score = self.score
+            save_high_score(self.high_score)
+
         pygame.quit()
 
 
