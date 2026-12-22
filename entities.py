@@ -1,3 +1,4 @@
+
 """게임에 나오는 것들 — Background(배경), Player(플레이어), Bullet(총알), Enemy(적)."""
 import os
 import random
@@ -63,43 +64,60 @@ class Player(pygame.sprite.Sprite):
 
     def update(self, keys):
         """매 프레임 한 번 불린다. keys 는 pygame.key.get_pressed() 의 결과."""
-        # TODO(F1): 왼쪽 방향키(keys[pygame.K_LEFT])를 누르고 있으면 PLAYER_SPEED 만큼 왼쪽으로,
-        #           오른쪽 방향키(keys[pygame.K_RIGHT])면 오른쪽으로 움직이게 할 것.
-        #           플레이어가 화면 왼쪽·오른쪽 끝 밖으로 나가지 않도록 위치를 제한.
         if keys[pygame.K_LEFT]:
             self.rect.x -= PLAYER_SPEED
 
         if keys[pygame.K_RIGHT]:
             self.rect.x += PLAYER_SPEED
 
-        if self.rect.left < 0:
-            self.rect.left = 0
+        # 플레이어 상하 이동 기능까지 추가
+        if keys[pygame.K_UP]:
+            self.rect.y -= PLAYER_SPEED
 
-        if self.rect.right > WIDTH:
-            self.rect.right = WIDTH
+        if keys[pygame.K_DOWN]:
+            self.rect.y += PLAYER_SPEED
+
+        # 화면 왼쪽과 오른쪽 경계를 벗어나지 않도록 제한
+        self.rect.left = max(0, self.rect.left)
+        self.rect.right = min(WIDTH, self.rect.right)
+
+        # 화면 위쪽과 아래쪽 경계를 벗어나지 않도록 제한
+        self.rect.top = max(0, self.rect.top)
+        self.rect.bottom = min(HEIGHT, self.rect.bottom)
 
     def shoot(self):
-        """플레이어 위쪽 가운데에서 출발하는 총알 하나를 만들어 돌려준다."""
-        # TODO(F2): Bullet(x, y) 를 작성할 것.
-        #           x 는 플레이어의 가로 가운데, y 는 플레이어의 위쪽 끝이므로 참고.
+        """플레이어 위쪽에서 무기 레벨에 따라 여러 발의 총알을 발사한다."""
         spacing = self.rect.width // 3
         left = self.rect.centerx - (self.weapon_level - 1) * spacing // 2
-        return [Bullet(left + i * spacing, self.rect.top) for i in range(self.weapon_level)]
+        return [
+            Bullet(left + i * spacing, self.rect.top)
+            for i in range(self.weapon_level)
+        ]
 
 
 class WeaponItem(pygame.sprite.Sprite):
-    def __init__(self, center):
+    """획득하면 무기 레벨을 올려주는 아이템."""
+
+    def __init__(self, x, y):
         super().__init__()
         self.image = pygame.Surface((26, 26), pygame.SRCALPHA)
         pygame.draw.circle(self.image, (24, 36, 64), (13, 13), 13)
         pygame.draw.circle(self.image, (75, 240, 255), (13, 13), 12, 2)
-        for y in (6, 13):
-            pygame.draw.lines(self.image, (255, 220, 0), False,
-                              [(7, y + 5), (13, y), (19, y + 5)], 3)
-        self.rect = self.image.get_rect(center=center)
+
+        for y_pos in (6, 13):
+            pygame.draw.lines(
+                self.image,
+                (255, 220, 0),
+                False,
+                [(7, y_pos + 5), (13, y_pos), (19, y_pos + 5)],
+                3
+            )
+
+        self.rect = self.image.get_rect(center=(x, y))
 
     def update(self):
         self.rect.y += WEAPON_ITEM_SPEED
+
         if self.rect.top >= HEIGHT:
             self.kill()
 
@@ -113,10 +131,10 @@ class Bullet(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(midbottom=(x, y))
 
     def update(self):
-        # TODO(F2): 매 프레임 BULLET_SPEED 만큼 위로 움직이게 할 것.
-        #           총알이 화면 위로 완전히 나가면 self.kill() 로 없앨 것.
+        # 매 프레임 BULLET_SPEED 만큼 위로 움직인다.
         self.rect.y -= BULLET_SPEED
 
+        # 총알이 화면 위로 완전히 나가면 제거한다.
         if self.rect.bottom < 0:
             self.kill()
 
