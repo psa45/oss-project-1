@@ -157,6 +157,7 @@ class Game:
 
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
         if self.lives <= 0:
+            self.lives = 0
             self.end_game()
 
     def end_game(self):
