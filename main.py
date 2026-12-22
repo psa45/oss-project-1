@@ -187,13 +187,16 @@ class Game:
                 self.speed_level = new_level
                 self.speedup_until = pygame.time.get_ticks() + 1500
 
-    def end_game(self):
-        """게임 오버 처리."""
-        self.game_over = True
-
+    def save_current_high_score(self):
+        """현재 점수가 최고 점수보다 높으면 저장한다."""
         if self.score > self.high_score:
             self.high_score = self.score
             save_high_score(self.high_score)
+
+    def end_game(self):
+        """게임 오버 처리."""
+        self.game_over = True
+        self.save_current_high_score()
 
     # ---------------- 그리기 ----------------
     def draw_text(self, text, font, color, **position):
@@ -326,6 +329,7 @@ class Game:
             self.clock.tick(FPS)
             self.step()
 
+        self.save_current_high_score()
         pygame.quit()
 
     def is_speedup_paused(self):
